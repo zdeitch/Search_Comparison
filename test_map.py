@@ -1,6 +1,3 @@
-
-# AI-generated initial implementation for map validation.
-
 import networkx as nx
 import osmnx as ox
 import matplotlib.pyplot as plt

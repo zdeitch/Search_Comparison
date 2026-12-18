@@ -20,10 +20,28 @@ Our proposed timeline is to complete the remaining experiments and prepare table
 
 ## Running the coding milestone
 
-`search.py` implements Dijkstra and landmark-based A* with route reconstruction
-and expansion counts. Landmark preprocessing uses NetworkX's single-source
-Dijkstra. Both random and farthest-first (spread-out) landmark selection are
-available. These algorithms assume a simple, connected, undirected graph with
+The original FP2 used NetworkX for preprocessing. The current version uses our
+`Dijkstra` class for both route queries and landmark tables. NetworkX provides
+the reference answers. The original function interface remains in `search.py`.
+
+```python
+from pathlib import Path
+from check_milestone import load_csv_graph
+from dijkstra import Dijkstra
+from landmarks import build_landmarked_graph
+from landmark_astar import LandmarkAStar
+
+graph = load_csv_graph(Path("data"))
+baseline = Dijkstra(graph)
+network = build_landmarked_graph(graph, k=4, strategy="spread", seed=0)
+solver = LandmarkAStar(network)
+start, goal = list(graph)[:2]
+print(baseline.solve(start, goal))
+print(solver.solve(start, goal))
+```
+
+Use `strategy="random"` for uniform sampling. Reuse the solver across routes.
+These algorithms assume a simple, connected, undirected graph with
 finite positive `length` weights. Precomputed tables must come from the same
 unchanged graph used for search.
 
@@ -67,3 +85,49 @@ This completes the FP1 coding milestone on one map. These are preliminary
 results from one landmark set per strategy, not evidence of a general advantage.
 Further experiments should repeat random landmark sets and route samples,
 include other maps, and distinguish preprocessing costs from query costs.
+
+## FP3 experimental plan
+
+1. How does landmark-based A* compare with Dijkstra in mean nodes expanded on real road networks?
+2. How do placement (random or farthest-first) and landmark count (1, 2, 4, 8, 16, 32) affect that comparison?
+
+Run `python3 experiment.py` from the repository root, then `python3 summarize.py`.
+Use `--town gettysburg` with experiment.py to rerun one town. Runs replace that
+town's output. The summaries require complete data from all three towns.
+
+For each town we draw 500 unique ordered pairs with seed 2026. We reject
+shortest paths under 500 meters. Reverse pairs remain eligible. Each accepted
+Dijkstra result is checked against NetworkX and reused across every A* trial.
+For each placement seed (0–19), each strategy builds one list of 32 landmarks.
+Shorter lists use prefixes. Both methods start with the same landmark.
+
+- `results/<town>/routes.csv` contains the baseline and distance for each route.
+- `results/<town>/queries.csv` records each A* expansion count.
+- `results/<town>/trials.csv` lists the landmarks and mean for each configuration.
+- `results/summary.csv` compares mean expansions by town and landmark count.
+  A spread win means a lower mean on the same routes for a paired seed.
+
+The root CSVs and original drafts describe the earlier Carlisle pilot, which used
+a different route sample. Use `python3 experiment.py --pilot` to regenerate
+those root CSVs. The [walkthrough](WALKTHROUGH.md) includes earlier design exercises.
+
+### Additional maps
+
+Run `python3 map_data.py harrisburg` or `python3 map_data.py gettysburg`
+to download and convert a network. First use needs internet access. Each town
+has a separate GraphML cache and two CSVs under data/. Add other municipal
+boundaries to PLACES in download_map.py. Check the downloaded graph with
+`python3 check_milestone.py --town harrisburg` (substitute the town key).
+
+### Poster figures
+
+After summarizing the runs, use `python3 figures.py`. Each standalone figure
+in figures/ is 10 inches wide by 6.5 inches high (PDF or 3000 × 1950 PNG at
+300 dpi). Insert the PNGs at that size with aspect ratio locked. On a 36 × 24
+inch poster, three fit in one row with 2-inch side margins and 1-inch gaps.
+
+For separate paper prints use [the Letter packet](figures/print-letter.pdf).
+Choose US Letter landscape, actual size (100%), one page per sheet. Disable
+scaling. Measure the 1-inch line on the first sheet before trimming to the
+corner marks. The placement map is a single seed example. The other two
+figures average over 20 seeds per strategy on the same 500 routes per town.

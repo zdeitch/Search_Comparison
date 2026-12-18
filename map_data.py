@@ -1,11 +1,8 @@
-
-# AI-generated initial implementation for graph conversion.
-
 import networkx as nx
 import csv
 import math
 
-from download_map import DATA, download_map
+from download_map import DATA, download_map, map_argument
 
 
 def build_graph(raw):
@@ -36,13 +33,13 @@ def build_graph(raw):
     return graph.subgraph(largest).copy()
 
 
-def load_map():
-    return build_graph(download_map())
+def load_map(town="carlisle"):
+    return build_graph(download_map(town))
 
 
-def export_csv(graph):
+def export_csv(graph, town="carlisle"):
 
-    with (DATA / "carlisle_nodes.csv").open("w", newline="") as f:
+    with (DATA / f"{town}_nodes.csv").open("w", newline="") as f:
 
         writer = csv.writer(f)
         writer.writerow(["node_id", "latitude", "longitude"])
@@ -50,7 +47,7 @@ def export_csv(graph):
         for node, data in graph.nodes(data=True):
             writer.writerow([node, data["y"], data["x"]])
 
-    with (DATA / "carlisle_edges.csv").open("w", newline="") as f:
+    with (DATA / f"{town}_edges.csv").open("w", newline="") as f:
 
         writer = csv.writer(f)
         writer.writerow(["from_node", "to_node", "street", "length_m"])
@@ -61,9 +58,10 @@ def export_csv(graph):
 
 if __name__ == "__main__":
 
-    graph = load_map()
+    town = map_argument()
+    graph = load_map(town)
 
-    export_csv(graph)
+    export_csv(graph, town)
 
     print("Total nodes:", graph.number_of_nodes())
     print("Total undirected edges:", graph.number_of_edges())

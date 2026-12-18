@@ -1,4 +1,16 @@
+# Allow source, data and documentation in any project directory.
+*
+!*/
+!/.gitignore
+!*.py
+!*.csv
+!*.md
+
+# Local environments and working drafts
 .venv/
 __pycache__/
 cache/
-.DS_Store
+/FP3-LaTeX/
+/Report-LaTeX/
+/report/
+/WALKTHROUGH.md

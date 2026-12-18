@@ -1,40 +1,37 @@
-# AI-generated initial implementation for road network extraction.
-
-import osmnx as ox
+import argparse
 from pathlib import Path
 
+import osmnx as ox
+
 DATA = Path(__file__).resolve().parent / "data"
-MAP_FILE = DATA / "carlisle.graphml"
+PLACES = {
+    "carlisle": "Carlisle, Cumberland County, Pennsylvania, USA",
+    "harrisburg": "Harrisburg, Dauphin County, Pennsylvania, USA",
+    "gettysburg": "Gettysburg, Adams County, Pennsylvania, USA",
+}
 
 
-def download_map():
+def map_argument():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("town", nargs="?", default="carlisle", choices=PLACES)
+    return parser.parse_args().town
 
+
+def download_map(town="carlisle"):
+    place = PLACES[town]
     DATA.mkdir(exist_ok=True)
+    cache = DATA / f"{town}.graphml"
+    if cache.exists():
+        print(f"Loading {cache.name}")
+        return ox.io.load_graphml(cache)
 
-    # Load existing map
-    if MAP_FILE.exists():
-        print("Loading saved Carlisle map...")
-        return ox.io.load_graphml(MAP_FILE)
-
-    # Download road network from OpenStreetMap
-    print("Downloading Carlisle road network...")
-
-    graph = ox.graph_from_place(
-        "Carlisle, Cumberland County, Pennsylvania, USA",
-        network_type="drive",
-        simplify=True
-    )
-
-    ox.io.save_graphml(graph, filepath=MAP_FILE)
-
-    print("Map downloaded successfully!")
-
+    print(f"Downloading {place}")
+    graph = ox.graph_from_place(place, network_type="drive", simplify=True)
+    ox.io.save_graphml(graph, filepath=cache)
     return graph
 
 
 if __name__ == "__main__":
-
-    graph = download_map()
-
+    graph = download_map(map_argument())
     print("Number of nodes:", graph.number_of_nodes())
     print("Number of directed edges:", graph.number_of_edges())
